@@ -1,0 +1,71 @@
+Add a Waste Guide page to EcoLens.
+
+PAGE NAME: Waste Guide
+ROUTE: /waste
+
+WHAT IT DOES:
+User selects their city + types of waste they have → app shows city-specific disposal rules + Gemini generates personalized recycling tips
+
+UI LAYOUT:
+- Page title: "Waste Guide 🗑️"
+- Step 1: City selector dropdown (Bangalore, Delhi, Mumbai, Chennai, Hyderabad)
+- Step 2: Multi-select waste type chips (Dry Waste, Wet Waste, E-Waste, Medical Waste, Hazardous Waste)
+- Step 3: Button "Get Disposal Guide"
+- Results section: 
+  * City rules card (static data)
+  * AI Tips card (Gemini generated)
+- Log button: "Log this waste" → saves to waste_logs table in Supabase
+
+CITY RULES DATA (hardcode this):
+
+Bangalore (BBMP):
+- Dry Waste: Blue bin — paper, plastic, metal, glass. Collected Mon/Wed/Fri
+- Wet Waste: Green bin — food scraps, garden waste. Collected daily
+- E-Waste: Drop at BBMP e-waste collection drives or Attero recycling centers
+- Medical Waste: Red bag, never mix with regular waste, contact BBMP helpline 1533
+- Hazardous: Paint, batteries — BBMP hazardous collection camps (check bbmp.gov.in)
+
+Delhi (MCD):
+- Dry Waste: Green bin — collected alternate days
+- Wet Waste: Blue bin — daily collection
+- E-Waste: MCD e-waste drop points at all district offices
+- Medical: Contact MCD at 1800110093
+- Hazardous: Delhi Pollution Control Committee authorized vendors only
+
+Mumbai (BMC):
+- Dry Waste: Orange bag — Tuesdays and Fridays
+- Wet Waste: composted at home or green bin daily
+- E-Waste: BMC's dedicated e-waste collection vans (check mcgm.gov.in)
+- Medical: Red bag, BMC medical waste helpline: 1916
+- Hazardous: MPCB authorized recyclers only
+
+Chennai (GCC):
+- Dry Waste: Blue bin — Mon/Wed/Fri
+- Wet Waste: Green bin — daily
+- E-Waste: GCC e-waste drives monthly, check chennaicorporation.gov.in
+- Medical: Contact GCC health department
+- Hazardous: TNPCB authorized facilities
+
+Hyderabad (GHMC):
+- Dry Waste: White bin — alternate days
+- Wet Waste: Green bin — daily
+- E-Waste: GHMC e-waste collection points at zonal offices
+- Medical: Contact GHMC at 040-21111111
+- Hazardous: TSPCB authorized vendors
+
+GEMINI PROMPT TO USE:
+"The user is in {city}. They have the following waste today: {selectedWasteTypes}. Give them 3 specific, actionable tips to reduce, reuse or recycle this waste in the context of {city}. Be practical and India-specific. Under 120 words total. Use simple language."
+
+SUPABASE SAVE:
+On "Log this waste" click → insert into waste_logs:
+- user_id: from Supabase auth
+- date: today
+- city: selected city
+- waste_type: selected types joined as comma string
+
+UI STYLE:
+- Same dark green theme as rest of app
+- Waste type chips: unselected = dark card, selected = mint green #D8F3DC with green border
+- City rules card: left border accent in amber #F4A261
+- AI tips card: left border accent in mint green
+- Smooth fade-in animation on results

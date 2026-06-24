@@ -1,0 +1,97 @@
+Add an Electricity Bill Analyser page to EcoLens.
+
+PAGE NAME: Electricity Bill Analyser
+ROUTE: /energy
+
+WHAT IT DOES:
+User inputs their monthly electricity bill details → app calculates CO₂ emitted → compares to Indian average → Gemini gives personalized saving tips → saves to Supabase
+
+UI LAYOUT:
+- Page title: "Electricity Analyser ⚡"
+- Input form:
+  * Monthly bill amount (₹) — number input
+  * City selector — Bangalore, Delhi, Mumbai, Chennai, Hyderabad
+  * Number of people in household — number input (1-10)
+  * Month selector — Jan to Dec
+- Button: "Analyse My Bill"
+- Results section:
+  * Units consumed card
+  * CO₂ emitted card (with Indian translation)
+  * Comparison card (vs Indian average)
+  * AI Tips card (Gemini generated)
+- Button: "Save to my logs" → saves to energy_logs in Supabase
+
+CALCULATION LOGIC:
+
+Step 1 — Estimate units consumed from bill amount:
+Use city-wise average ₹ per unit:
+- Bangalore (BESCOM): ₹6.5/unit
+- Delhi (BSES/TPDDL): ₹7.0/unit
+- Mumbai (Adani/BEST): ₹9.5/unit
+- Chennai (TANGEDCO): ₹5.5/unit
+- Hyderabad (TSSPDCL): ₹6.0/unit
+
+Formula: units_consumed = bill_amount / city_rate
+
+Step 2 — Calculate CO₂:
+India grid emission factor = 0.82 kg CO₂ per kWh
+co2_emitted = units_consumed * 0.82
+
+Step 3 — Compare to Indian average:
+Average Indian household uses 90 units/month for 4 people
+Adjusted average = (90 / 4) * people_count
+If user units > adjusted average → "Above average 🔴"
+If user units <= adjusted average → "Below average 🟢"
+Difference in units and CO₂ shown clearly
+
+IMPACT TRANSLATION:
+Translate co2_emitted to Indian relatable units:
+- Every 1kg CO₂ = "1 auto ride from MG Road to Indiranagar"
+- Every 4kg CO₂ = "1 mango tree's monthly absorption"
+- Every 10kg CO₂ = "charging ur phone 1200 times"
+- Every 30kg CO₂ = "powering a Delhi home for 3 days"
+Pick the most appropriate translation based on the co2_emitted value
+
+GEMINI PROMPT TO USE:
+"A household of {people_count} people in {city} used approximately {units_consumed} units of electricity this month, emitting {co2_emitted}kg of CO₂. The Indian average for this household size is {adjusted_average} units. Give 3 specific electricity saving tips tailored to {city} and this household size. Be practical, India-specific, mention actual appliances. Under 130 words."
+
+RESULTS CARDS UI:
+Card 1 — Units Consumed:
+- Big number: {units_consumed} kWh
+- Subtitle: "estimated from ur ₹{bill_amount} bill"
+- Color: amber #F4A261
+
+Card 2 — CO₂ Emitted:
+- Big number: {co2_emitted} kg CO₂
+- Impact translation below in mint green italic
+- Color: deep green #1B4332 with mint border
+
+Card 3 — vs Indian Average:
+- Show a simple horizontal bar comparing user vs average
+- Above average → red bar, below → green bar
+- Text: "U used {difference} units more/less than average for ur household size"
+
+Card 4 — AI Tips:
+- 3 bullet points from Gemini
+- Left border accent mint green
+- Loading spinner while Gemini responds
+
+SUPABASE SAVE (energy_logs table):
+- user_id: from Supabase auth
+- month: selected month
+- bill_amount: entered amount
+- city: selected city
+- people_count: entered number
+- units_estimated: calculated units
+- co2_emitted: calculated CO₂
+- created_at: now()
+
+DASHBOARD INTEGRATION:
+After saving, the Dashboard should show a new card:
+"⚡ Last energy log: {co2_emitted}kg CO₂ from electricity in {month}"
+
+UI STYLE:
+- Same dark green theme
+- Form inputs: dark background, mint green focus border
+- Smooth count-up animation on the big numbers when results appear
+- Mobile responsive — cards stack vertically on small screens
