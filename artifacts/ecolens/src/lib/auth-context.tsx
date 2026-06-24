@@ -7,7 +7,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string) => Promise<{ error: string | null; needsConfirmation?: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -41,13 +41,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     if (!supabase) return { error: "Supabase not configured" };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error?.message ?? null };
+    if (error) {
+      if (error.message.toLowerCase().includes("email not confirmed")) {
+        return { error: "Please check your inbox and confirm your email before signing in." };
+      }
+      if (error.message.toLowerCase().includes("invalid login credentials")) {
+        return { error: "Wrong email or password. Please try again." };
+      }
+      return { error: error.message };
+    }
+    return { error: null };
   };
 
   const signUp = async (email: string, password: string) => {
     if (!supabase) return { error: "Supabase not configured" };
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error: error?.message ?? null };
+
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) {
+      if (error.message.toLowerCase().includes("already registered")) {
+        return { error: "An account with this email already exists. Try signing in instead." };
+      }
+      return { error: error.message };
+    }
+
+    // If session is returned immediately, email confirmation is disabled — user is already logged in
+    if (data.session) {
+      return { error: null };
+    }
+
+    // If user exists but no session, email confirmation is required
+    if (data.user && !data.session) {
+      return { error: null, needsConfirmation: true };
+    }
+
+    return { error: null };
   };
 
   const signOut = async () => {
