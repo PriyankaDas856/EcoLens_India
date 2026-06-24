@@ -7,6 +7,7 @@ import { format, subDays, startOfWeek, endOfWeek, parseISO, isWithinInterval } f
 import { supabase, supabaseEnabled } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { motion } from "framer-motion";
+import AqiWidget from "@/components/aqi-widget";
 
 const TIPS = [
   "Your transport emissions are 2x higher than your food emissions this week. Try Delhi Metro instead of Ola for commutes under 8km.",
@@ -103,11 +104,17 @@ export default function Dashboard() {
 
   const tip = getTipOfTheWeek();
 
+  const aqiCity = (lastEnergy?.city as "Bangalore" | "Delhi" | "Mumbai" | "Chennai" | "Hyderabad") ?? "Bangalore";
+
   return (
     <div className="space-y-6">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <h2 className="text-3xl font-bold tracking-tight text-foreground mb-1">Dashboard</h2>
         <p className="text-muted-foreground">Your weekly carbon footprint snapshot.</p>
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+        <AqiWidget city={aqiCity} />
       </motion.div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
