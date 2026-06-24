@@ -1,0 +1,64 @@
+Add Supabase authentication and database to EcoLens. Replace all localStorage with Supabase.
+
+SUPABASE SETUP:
+- Use env variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+- Install: @supabase/supabase-js
+- Create a lib/supabase.js file to initialize the Supabase client
+
+AUTH:
+- Add a Login + Signup page with email/password using Supabase Auth
+- After login, redirect to Dashboard
+- Add logout button in Navbar
+- Protect all pages — if not logged in, redirect to Login page
+- Show user email in Navbar top right
+
+DATABASE TABLES (create these in Supabase SQL editor):
+
+Table: carbon_logs
+- id uuid primary key default gen_random_uuid()
+- user_id uuid references auth.users(id)
+- date date
+- category text (food/transport/shopping/home)
+- action text
+- co2_value float
+- created_at timestamp default now()
+
+Table: energy_logs
+- id uuid primary key default gen_random_uuid()
+- user_id uuid references auth.users(id)
+- month text
+- bill_amount float
+- city text
+- people_count int
+- units_estimated float
+- co2_emitted float
+- created_at timestamp default now()
+
+Table: waste_logs
+- id uuid primary key default gen_random_uuid()
+- user_id uuid references auth.users(id)
+- date date
+- city text
+- waste_type text
+- created_at timestamp default now()
+
+REPLACE LOCALSTORAGE:
+- All carbon log saves → insert into carbon_logs table
+- All energy log saves → insert into energy_logs table
+- Dashboard chart data → fetch from carbon_logs filtered by user_id + last 7 days
+- Eco score → calculate from carbon_logs of current week
+
+ROW LEVEL SECURITY:
+Enable RLS on all tables. Add policy:
+"Users can only read and write their own data"
+Policy: auth.uid() = user_id
+
+SUPABASE SQL TO RUN:
+alter table carbon_logs enable row level security;
+create policy "own data only" on carbon_logs for all using (auth.uid() = user_id);
+
+alter table energy_logs enable row level security;
+create policy "own data only" on energy_logs for all using (auth.uid() = user_id);
+
+alter table waste_logs enable row level security;
+create policy "own data only" on waste_logs for all using (auth.uid() = user_id);
