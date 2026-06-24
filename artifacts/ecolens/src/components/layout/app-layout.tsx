@@ -1,6 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { Home, Leaf, ShieldAlert, Award } from "lucide-react";
+import { Home, Leaf, ShieldAlert, Award, LogOut } from "lucide-react";
 import { ReactNode } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { supabaseEnabled } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: Home },
@@ -11,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const { user, signOut } = useAuth();
 
   return (
     <div className="flex h-[100dvh] bg-background text-foreground overflow-hidden">
@@ -44,6 +48,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
+
+        {/* User info + logout at bottom of sidebar */}
+        {supabaseEnabled && user && (
+          <div className="p-4 border-t border-sidebar-border">
+            <p className="text-xs text-muted-foreground truncate mb-2" data-testid="text-user-email">
+              {user.email}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-muted-foreground hover:text-destructive hover:bg-destructive/10 px-2"
+              onClick={signOut}
+              data-testid="btn-logout"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign out
+            </Button>
+          </div>
+        )}
       </aside>
 
       {/* Main Content */}
@@ -54,6 +77,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               🌿 EcoLens
             </h1>
           </Link>
+          {supabaseEnabled && user && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-destructive"
+              onClick={signOut}
+              data-testid="btn-logout-mobile"
+            >
+              <LogOut className="w-5 h-5" />
+            </Button>
+          )}
         </div>
         <div className="p-4 md:p-8 max-w-5xl mx-auto h-full">{children}</div>
       </main>

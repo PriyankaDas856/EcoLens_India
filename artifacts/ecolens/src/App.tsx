@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,12 +7,29 @@ import Dashboard from "@/pages/dashboard";
 import Logger from "@/pages/logger";
 import Greenwash from "@/pages/greenwash";
 import Scorecard from "@/pages/scorecard";
+import Login from "@/pages/login";
 import AppLayout from "@/components/layout/app-layout";
 import { useEffect } from "react";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { supabaseEnabled } from "@/lib/supabase";
 
 const queryClient = new QueryClient();
 
-function Router() {
+function ProtectedRoutes() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-primary text-2xl animate-pulse">🌿</div>
+      </div>
+    );
+  }
+
+  if (supabaseEnabled && !user) {
+    return <Redirect to="/login" />;
+  }
+
   return (
     <AppLayout>
       <Switch>
@@ -26,6 +43,21 @@ function Router() {
   );
 }
 
+function Router() {
+  const { user } = useAuth();
+
+  return (
+    <Switch>
+      <Route path="/login">
+        {supabaseEnabled && user ? <Redirect to="/" /> : <Login />}
+      </Route>
+      <Route>
+        <ProtectedRoutes />
+      </Route>
+    </Switch>
+  );
+}
+
 function App() {
   useEffect(() => {
     document.documentElement.classList.add("dark");
@@ -34,10 +66,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
+        <AuthProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
