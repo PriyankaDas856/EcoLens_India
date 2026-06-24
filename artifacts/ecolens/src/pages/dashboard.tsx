@@ -1,9 +1,11 @@
 import { useLogs } from "@/lib/store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, Legend } from "recharts";
-import { Flame, Utensils, Train, ShoppingBag, Home } from "lucide-react";
-import { useMemo } from "react";
-import { format, subDays, isSameDay, startOfWeek, endOfWeek, parseISO, isWithinInterval } from "date-fns";
+import { Flame, Utensils, Train, ShoppingBag, Home, Zap } from "lucide-react";
+import { useMemo, useEffect, useState } from "react";
+import { format, subDays, startOfWeek, endOfWeek, parseISO, isWithinInterval } from "date-fns";
+import { supabase, supabaseEnabled } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
 import { motion } from "framer-motion";
 
 const TIPS = [
@@ -20,8 +22,28 @@ function getTipOfTheWeek() {
   return TIPS[weekNum % TIPS.length];
 }
 
+interface LastEnergyLog {
+  co2_emitted: number;
+  month: string;
+  city: string;
+}
+
 export default function Dashboard() {
   const { logs } = useLogs();
+  const { user } = useAuth();
+  const [lastEnergy, setLastEnergy] = useState<LastEnergyLog | null>(null);
+
+  useEffect(() => {
+    if (!supabaseEnabled || !supabase || !user) return;
+    supabase
+      .from("energy_logs")
+      .select("co2_emitted, month, city")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single()
+      .then(({ data }) => { if (data) setLastEnergy(data as LastEnergyLog); });
+  }, [user]);
 
   const { chartData, currentWeekTotal, categoryTotals, streak } = useMemo(() => {
     const today = new Date();
@@ -157,6 +179,26 @@ export default function Dashboard() {
         <CategoryCard title="Shopping" value={categoryTotals.Shopping} icon={ShoppingBag} color="#E91E63" />
         <CategoryCard title="Home" value={categoryTotals.Home} icon={Home} color="#2196F3" />
       </motion.div>
+
+      {lastEnergy && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}>
+          <Card className="bg-card border-l-4 border-[#F4A261] border-card-border">
+            <CardContent className="py-4 flex items-center gap-4">
+              <div className="p-2 rounded-full bg-[#F4A261]/10">
+                <Zap className="w-5 h-5 text-[#F4A261]" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5">Last energy log</p>
+                <p className="text-sm font-medium">
+                  ⚡ <span className="text-[#F4A261] font-bold">{lastEnergy.co2_emitted} kg CO₂</span>
+                  {" "}from electricity in {lastEnergy.month}
+                  <span className="text-muted-foreground"> · {lastEnergy.city}</span>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
     </div>
   );
 }

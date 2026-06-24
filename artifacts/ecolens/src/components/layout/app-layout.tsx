@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Leaf, ShieldAlert, Award, LogOut, Trash2 } from "lucide-react";
+import { Home, Leaf, ShieldAlert, Award, LogOut, Trash2, Zap } from "lucide-react";
 import { ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabaseEnabled } from "@/lib/supabase";
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: "/greenwash", label: "Greenwash Detector", icon: ShieldAlert },
   { href: "/scorecard", label: "Eco Score Card", icon: Award },
   { href: "/waste", label: "Waste Guide", icon: Trash2 },
+  { href: "/energy", label: "Energy Analyser", icon: Zap },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {

@@ -9,6 +9,7 @@ import Greenwash from "@/pages/greenwash";
 import Scorecard from "@/pages/scorecard";
 import Login from "@/pages/login";
 import WasteGuide from "@/pages/waste";
+import EnergyAnalyser from "@/pages/energy";
 import AppLayout from "@/components/layout/app-layout";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
@@ -39,6 +40,7 @@ function ProtectedRoutes() {
         <Route path="/greenwash" component={Greenwash} />
         <Route path="/scorecard" component={Scorecard} />
         <Route path="/waste" component={WasteGuide} />
+        <Route path="/energy" component={EnergyAnalyser} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
