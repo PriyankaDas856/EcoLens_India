@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 
 export default function Login() {
   const { signIn, signUp } = useAuth();
@@ -15,12 +15,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setInfo(null);
+    setNeedsConfirmation(false);
     setLoading(true);
 
     if (mode === "login") {
@@ -31,16 +31,54 @@ export default function Login() {
         setLocation("/");
       }
     } else {
-      const { error } = await signUp(email, password);
+      const { error, needsConfirmation: confirm } = await signUp(email, password);
       if (error) {
         setError(error);
+      } else if (confirm) {
+        setNeedsConfirmation(true);
       } else {
-        setInfo("Check your email to confirm your account, then log in.");
-        setMode("login");
+        // Auto-signed in (email confirmation disabled) — redirect directly
+        setLocation("/");
       }
     }
     setLoading(false);
   };
+
+  if (needsConfirmation) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full max-w-sm text-center"
+        >
+          <div className="text-5xl mb-4">📬</div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Check your inbox</h2>
+          <p className="text-muted-foreground text-sm mb-6">
+            We sent a confirmation link to <span className="text-primary font-medium">{email}</span>.
+            Click it to activate your account, then come back to sign in.
+          </p>
+          <Card className="bg-card border-card-border p-4 mb-4 text-left text-sm text-muted-foreground">
+            <div className="flex gap-2 items-start">
+              <Mail className="w-4 h-4 mt-0.5 text-primary shrink-0" />
+              <span>
+                Don't see it? Check your spam folder. If you still can't sign up,
+                ask the app admin to disable <strong className="text-foreground">email confirmation</strong> in
+                the Supabase Auth settings.
+              </span>
+            </div>
+          </Card>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => { setNeedsConfirmation(false); setMode("login"); }}
+          >
+            Back to Sign In
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -75,7 +113,7 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="bg-input border-border h-11"
-                  data-testid="input-email"
+                  autoComplete="email"
                 />
               </div>
               <div className="space-y-2">
@@ -88,8 +126,11 @@ export default function Login() {
                   required
                   minLength={6}
                   className="bg-input border-border h-11"
-                  data-testid="input-password"
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                 />
+                {mode === "signup" && (
+                  <p className="text-xs text-muted-foreground">At least 6 characters</p>
+                )}
               </div>
 
               {error && (
@@ -97,22 +138,14 @@ export default function Login() {
                   {error}
                 </div>
               )}
-              {info && (
-                <div className="p-3 bg-primary/10 border border-primary/20 text-primary text-sm rounded-md">
-                  {info}
-                </div>
-              )}
 
               <Button
                 type="submit"
                 className="w-full h-11 font-medium"
                 disabled={loading}
-                data-testid="btn-submit"
               >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : null}
-                {mode === "login" ? "Sign In" : "Sign Up"}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                {mode === "login" ? "Sign In" : "Create Account"}
               </Button>
             </form>
 
@@ -121,9 +154,8 @@ export default function Login() {
                 <>
                   No account?{" "}
                   <button
-                    onClick={() => { setMode("signup"); setError(null); setInfo(null); }}
+                    onClick={() => { setMode("signup"); setError(null); }}
                     className="text-primary font-medium hover:underline"
-                    data-testid="btn-toggle-signup"
                   >
                     Sign up
                   </button>
@@ -132,9 +164,8 @@ export default function Login() {
                 <>
                   Already have an account?{" "}
                   <button
-                    onClick={() => { setMode("login"); setError(null); setInfo(null); }}
+                    onClick={() => { setMode("login"); setError(null); }}
                     className="text-primary font-medium hover:underline"
-                    data-testid="btn-toggle-login"
                   >
                     Sign in
                   </button>

@@ -1,0 +1,83 @@
+Add a City AQI Widget to the Dashboard page of EcoLens.
+
+WHAT IT DOES:
+Shows live air quality + weather data for the user's city with temperature anomaly vs historical average.
+
+WHERE IT APPEARS:
+Top of the Dashboard page, full width, above the carbon chart.
+
+APIs TO USE:
+- AQI data: WAQI API (waqi.info) — free tier, get key at aqicn.org/api
+  Endpoint: https://api.waqi.info/feed/{city}/?token={VITE_WAQI_KEY}
+- Weather: OpenWeatherMap API — free tier, get key at openweathermap.org
+  Endpoint: https://api.openweathermap.org/data/2.5/weather?q={city},IN&appid={VITE_OPENWEATHER_KEY}&units=metric
+
+ENV VARIABLES:
+VITE_WAQI_KEY=
+VITE_OPENWEATHER_KEY=
+
+CITY MAPPING (use these city names for API calls):
+- Bangalore → "bangalore"
+- Delhi → "delhi"
+- Mumbai → "mumbai"
+- Chennai → "chennai"
+- Hyderabad → "hyderabad"
+
+Pull user's city from their Supabase profile (set during signup) or default to Bangalore.
+
+WIDGET UI LAYOUT:
+Two side by side cards (stack on mobile):
+
+LEFT CARD — AQI:
+- Title: "Air Quality · {city}"
+- Big AQI number with pulsing colored dot
+- AQI category label below
+- Last updated time
+
+AQI COLOR SCALE:
+0-50: #00C853 (Good) — "Great day to be outside 🌿"
+51-100: #FFD600 (Satisfactory) — "Acceptable, sensitive groups take care"
+101-200: #FF6D00 (Moderate) — "Limit outdoor exposure ⚠️"
+201-300: #D50000 (Poor) — "Avoid going outside 😷"
+301+: #7B1FA2 (Severe) — "Stay indoors, wear N95 🚨"
+
+Pulsing dot animation:
+- pulse speed matches severity (slow for good, fast for severe)
+
+RIGHT CARD — Weather + Anomaly:
+- Current temp: big number °C
+- Feels like: smaller text below
+- Humidity + wind speed
+- Temperature anomaly line:
+  "Today is {+/-X}°C {hotter/cooler} than the June average for {city}"
+
+HISTORICAL MONTHLY AVERAGES (hardcode these):
+Bangalore: Jan 21, Feb 23, Mar 26, Apr 28, May 27, Jun 24, Jul 23, Aug 24, Sep 24, Oct 23, Nov 21, Dec 20
+Delhi: Jan 14, Feb 17, Mar 23, Apr 29, May 34, Jun 34, Jul 31, Aug 30, Sep 29, Oct 24, Nov 18, Dec 14
+Mumbai: Jan 24, Feb 25, Mar 28, Apr 30, May 31, Jun 29, Jul 27, Aug 27, Sep 28, Oct 29, Nov 27, Dec 25
+Chennai: Jan 25, Feb 27, Mar 30, Apr 33, May 35, Jun 32, Jul 31, Aug 31, Sep 31, Oct 29, Nov 27, Dec 25
+Hyderabad: Jan 22, Feb 25, Mar 29, Apr 33, May 35, Jun 30, Jul 27, Aug 27, Sep 28, Oct 26, Nov 23, Dec 21
+
+Formula:
+current_month = new Date().getMonth() (0-indexed)
+historical_avg = cityAverages[city][current_month]
+anomaly = currentTemp - historical_avg
+Show: "Today is 2.3°C hotter than the June average for Bangalore 🌡️"
+If anomaly > 0 → red text
+If anomaly < 0 → blue text
+If anomaly = 0 → mint green text
+
+LOADING STATE:
+Show skeleton cards while APIs load
+If API fails → show "Live data unavailable · Try again later" gracefully, don't crash
+
+REFRESH:
+Auto refresh every 30 minutes
+Show a small "Last updated: 10 mins ago" timestamp
+
+UI STYLE:
+- Same dark green theme
+- Cards: dark background #0D1F16 with subtle green border
+- Pulsing AQI dot: use CSS keyframe animation
+- Anomaly number: bold, colored based on direction
+- Mobile: stack cards vertically
